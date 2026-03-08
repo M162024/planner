@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard de Gestão de Tempo | Dual Bar</title>
+    <style>
+        :root {
+            --bg-color: #0d1117;
+            --card-bg: #161b22;
+            --input-bg: #0d1117;
+            --text-main: #c9d1d9;
+            --text-dim: #8b949e;
+            --work-accent: #58a6ff;
+            --life-accent: #3fb950;
+            --error: #f85149;
+            --border: #30363d;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            margin: 0;
+        }
+
+        .header { text-align: center; margin-bottom: 25px; }
+        #dataAtual { font-size: 1.5rem; font-weight: 600; color: #f0f6fc; }
+        #semanaAtual { color: var(--text-dim); text-transform: uppercase; letter-spacing: 2px; font-size: 0.8rem; margin-top: 5px; }
+
+        /* Gráfico de Distribuição Visual Superior */
+        .quadro-wrapper { width: 100%; max-width: 850px; margin-bottom: 20px; }
+        .quadro-container {
+            height: 40px;
+            display: flex;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+            -webkit-print-color-adjust: exact;
+        }
+        .interesse { display: flex; align-items: center; justify-content: center; color: white; font-weight: 600; font-size: 0.75rem; transition: width 0.3s; overflow: hidden; white-space: nowrap; }
+        .t1 { background-color: #1f6feb !important; } .t2 { background-color: #388bfd !important; }
+        .l1 { background-color: #238636 !important; } .l2 { background-color: #3fb950 !important; }
+
+        /* Estilo das Barras de Percentagem Total */
+        .barra-total-wrapper { width: 100%; margin-top: 10px; background: #21262d; border-radius: 4px; height: 14px; border: 1px solid var(--border); position: relative; overflow: hidden; }
+        .progress-fill { height: 100%; width: 0%; transition: width 0.3s, background-color 0.3s; display: flex; align-items: center; justify-content: center; font-size: 0.65rem; font-weight: bold; color: white; }
+
+        /* Controlos */
+        .grid-controlos { display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 20px; width: 100%; max-width: 850px; margin-bottom: 20px; }
+        .coluna { background: var(--card-bg); padding: 18px; border-radius: 12px; border: 1px solid var(--border); }
+        .coluna h3 { margin: 0 0 12px 0; font-size: 0.9rem; }
+        .input-group { display: flex; gap: 8px; margin-bottom: 10px; align-items: center; }
+        input { background: var(--input-bg); border: 1px solid var(--border); color: var(--text-main); padding: 7px; border-radius: 6px; outline: none; }
+        input[type="text"] { flex-grow: 1; font-size: 0.85rem; }
+        input[type="number"] { width: 55px; text-align: center; }
+
+        /* Slider de Bloqueio */
+        .lock-container { width: 100%; max-width: 850px; display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-bottom: 20px; }
+        .switch { position: relative; display: inline-block; width: 40px; height: 20px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #333; transition: .4s; border-radius: 20px; }
+        .slider:before { position: absolute; content: ""; height: 14px; width: 14px; left: 3px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%; }
+        input:checked + .slider { background-color: var(--work-accent); }
+        input:checked + .slider:before { transform: translateX(20px); }
+
+        /* Agenda */
+        .horario-container { width: 100%; max-width: 850px; background: var(--card-bg); border-radius: 12px; border: 1px solid var(--border); padding: 25px; margin-bottom: 30px; }
+        .timeline { display: flex; flex-direction: column; gap: 8px; }
+        .section-label { font-size: 0.75rem; font-weight: bold; color: var(--text-dim); text-transform: uppercase; margin-top: 15px; border-bottom: 1px solid #333; padding-bottom: 3px; }
+        .bloco-horario { display: grid; grid-template-columns: 140px 1fr; border-radius: 6px; overflow: hidden; }
+        .hora-intervalo { background: rgba(0,0,0,0.2); padding: 10px; font-family: monospace; font-size: 0.85rem; text-align: center; border-right: 1px solid var(--border); }
+        .tarefa-nome { padding: 10px 15px; font-size: 0.9rem; font-weight: 500; }
+        .work-style { background: rgba(88, 166, 255, 0.08); color: var(--work-accent); border-left: 4px solid var(--work-accent); }
+        .life-style { background: rgba(63, 185, 80, 0.08); color: var(--life-accent); border-left: 4px solid var(--life-accent); }
+
+        /* Botão PDF Simplificado */
+        .btn-print {
+            background-color: transparent;
+            color: var(--text-dim);
+            border: 1px solid var(--border);
+            padding: 10px 20px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.2s;
+        }
+        .btn-print:hover { background-color: #21262d; color: white; border-color: #8b949e; }
+
+        @media print {
+            .grid-controlos, .lock-container, .btn-print, .barra-total-wrapper { display: none !important; }
+            body { background: white !important; color: black !important; padding: 0; }
+            .horario-container, .quadro-container { border: 1px solid #ddd !important; box-shadow: none !important; }
+            .work-style { color: #005cc5 !important; background: #f6faff !important; }
+            .life-style { color: #22863a !important; background: #f6fff8 !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <div id="dataAtual">---</div>
+        <div id="semanaAtual">---</div>
+    </div>
+
+    <div class="quadro-wrapper">
+        <div class="quadro-container">
+            <div id="box-T1" class="interesse t1"></div>
+            <div id="box-T2" class="interesse t2"></div>
+            <div id="box-L1" class="interesse l1"></div>
+            <div id="box-L2" class="interesse l2"></div>
+        </div>
+    </div>
+
+    <div class="grid-controlos">
+        <div class="coluna">
+            <h3 style="color: var(--work-accent);">Tarefas (Manhã)</h3>
+            <div class="input-group">
+                <input type="text" id="name-T1" value="Projeto A" oninput="atualizar()">
+                <input type="number" id="val-T1" value="50" oninput="atualizar()">%
+            </div>
+            <div class="input-group">
+                <input type="text" id="name-T2" value="Projeto B" oninput="atualizar()">
+                <input type="number" id="val-T2" value="50" oninput="atualizar()">%
+            </div>
+            <div class="barra-total-wrapper">
+                <div id="totalBar-Work" class="progress-fill">0%</div>
+            </div>
+        </div>
+
+        <div class="coluna">
+            <h3 style="color: var(--life-accent);">Hobbies (Tarde)</h3>
+            <div class="input-group">
+                <input type="text" id="name-L1" value="Hobby 1" oninput="atualizar()">
+                <input type="number" id="val-L1" value="50" oninput="atualizar()">%
+            </div>
+            <div class="input-group">
+                <input type="text" id="name-L2" value="Hobby 2" oninput="atualizar()">
+                <input type="number" id="val-L2" value="50" oninput="atualizar()">%
+            </div>
+            <div class="barra-total-wrapper">
+                <div id="totalBar-Life" class="progress-fill">0%</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="lock-container">
+        <span style="font-size: 0.8rem; color: var(--text-dim); font-weight: 500;">Bloquear Atividades</span>
+        <label class="switch">
+            <input type="checkbox" id="lockSwitch" onchange="toggleLock()">
+            <span class="slider"></span>
+        </label>
+    </div>
+
+    <div class="horario-container">
+        <div id="agenda" class="timeline"></div>
+    </div>
+
+    <button class="btn-print" onclick="window.print()">
+        <span>⎙</span> Imprimir Plano PDF
+    </button>
+
+    <script>
+        const PERIODOS = {
+            manha: { inicio: 9 * 60, fim: 13 * 60 + 30, total: 270 },
+            pausa: { inicio: 13 * 60 + 30, fim: 15 * 60 + 30 },
+            tarde: { inicio: 15 * 60 + 30, fim: 18 * 60, total: 150 }
+        };
+
+        function formatarHora(min) {
+            return `${Math.floor(min/60).toString().padStart(2,'0')}:${Math.floor(min%60).toString().padStart(2,'0')}`;
+        }
+
+        function toggleLock() { if (document.getElementById('lockSwitch').checked) atualizar(); }
+
+        function atualizar() {
+            const ids = ['T1', 'T2', 'L1', 'L2'];
+            const data = {};
+            let somaWork = 0;
+            let somaLife = 0;
+            let agendaHtml = '';
+
+            // Coleta de dados e cálculo de somas individuais
+            ids.forEach(id => {
+                const n = document.getElementById(`name-${id}`).value;
+                const v = parseFloat(document.getElementById(`val-${id}`).value) || 0;
+                data[id] = { nome: n, valor: v };
+
+                if(id.startsWith('T')) somaWork += v;
+                else somaLife += v;
+
+                const box = document.getElementById(`box-${id}`);
+                box.style.width = v + '%';
+                box.innerText = v > 12 ? n : '';
+            });
+
+            // Atualizar Barras de Total Individuais
+            updateTotalBar('totalBar-Work', somaWork, 'var(--work-accent)');
+            updateTotalBar('totalBar-Life', somaLife, 'var(--life-accent)');
+
+            if(document.getElementById('lockSwitch').checked) {
+                localStorage.setItem('userPlan_v5_DualBar', JSON.stringify(data));
+            }
+
+            // Construir Agenda Visual
+            agendaHtml += '<div class="section-label">Manhã: Foco Trabalho</div>';
+            let curM = PERIODOS.manha.inicio;
+            ['T1', 'T2'].forEach(id => {
+                if(data[id].valor > 0) {
+                    let fim = curM + (data[id].valor/100)*PERIODOS.manha.total;
+                    agendaHtml += `<div class="bloco-horario work-style"><div class="hora-intervalo">${formatarHora(curM)} - ${formatarHora(fim)}</div><div class="tarefa-nome">${data[id].nome}</div></div>`;
+                    curM = fim;
+                }
+            });
+
+            agendaHtml += '<div class="section-label">Pausa Almoço</div><div class="bloco-horario" style="color:#555"><div class="hora-intervalo">13:30 - 15:30</div><div class="tarefa-nome">Descanso</div></div>';
+
+            agendaHtml += '<div class="section-label">Tarde: Foco Pessoal</div>';
+            let curT = PERIODOS.tarde.inicio;
+            ['L1', 'L2'].forEach(id => {
+                if(data[id].valor > 0) {
+                    let fim = curT + (data[id].valor/100)*PERIODOS.tarde.total;
+                    agendaHtml += `<div class="bloco-horario life-style"><div class="hora-intervalo">${formatarHora(curT)} - ${formatarHora(fim)}</div><div class="tarefa-nome">${data[id].nome}</div></div>`;
+                    curT = fim;
+                }
+            });
+
+            document.getElementById('agenda').innerHTML = agendaHtml;
+        }
+
+        function updateTotalBar(elementId, soma, color) {
+            const el = document.getElementById(elementId);
+            el.style.width = Math.min(soma, 100) + '%';
+            el.style.backgroundColor = soma > 100 ? 'var(--error)' : color;
+            el.innerText = soma > 100 ? `ALERTA: ${soma}%` : `${soma}%`;
+        }
+
+        window.onload = () => {
+            const hoje = new Date();
+            document.getElementById('dataAtual').innerText = hoje.toLocaleDateString('pt-PT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+            const saved = localStorage.getItem('userPlan_v5_DualBar');
+            if(saved) {
+                const parsed = JSON.parse(saved);
+                Object.keys(parsed).forEach(id => {
+                    document.getElementById(`name-${id}`).value = parsed[id].nome;
+                    document.getElementById(`val-${id}`).value = parsed[id].valor;
+                });
+                document.getElementById('lockSwitch').checked = true;
+            }
+            atualizar();
+        };
+    </script>
+</body>
+</html>
